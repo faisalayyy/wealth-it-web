@@ -8,6 +8,7 @@ import { Faq, type QA } from '@/sections/home/Faq';
 import { PLUS_ICONS, type PlusIconName } from './icons';
 import { Join } from './Join';
 import { Open } from './Open';
+import { PricesIn } from './Plans';
 import { PlusCard } from '@/components/PlusCard';
 import { Plans } from './Plans';
 import s from './plus.module.css';
@@ -52,7 +53,7 @@ const QUESTIONS: QA[] = [
   },
   {
     q: 'Where do I pay?',
-    a: `Here on wealthit.app: in Pakistan through Safepay, in rupees, and everywhere else through Paddle, in US dollars. One payment unlocks ${plus.name} on every phone you sign in on.`,
+    a: `Here on wealthit.app, on Safepay’s or Paddle’s own checkout. One payment unlocks ${plus.name} on every phone you sign in on.`,
   },
   {
     q: 'Can I cancel any time?',
@@ -143,7 +144,7 @@ export default function PlusPage() {
             </div>
             <Plans live={live} />
             <p className={s.small}>
-              Prices in Pakistani rupees. Monthly and yearly renew until you stop them. <Link href="/terms/">Terms of sale</Link> ·{' '}
+              <PricesIn /> Monthly and yearly renew until you stop them. <Link href="/terms/">Terms of sale</Link> ·{' '}
               <Link href="/refunds/">Refunds</Link> · <Link href="/privacy/#payments">Privacy</Link>
             </p>
           </div>

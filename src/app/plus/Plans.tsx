@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { plus } from '@/lib/site';
 import { openPlus } from './Join';
 import { paidIn, plansFor, type Plan } from './prices';
-import { setWhere, useWhere } from './where';
+import { useWhere } from './where';
 import s from './plus.module.css';
 
 const ORDER: Plan[] = ['year', 'month', 'life'];
@@ -41,14 +41,6 @@ export function Plans({ live }: { live: boolean }) {
         })}
       </div>
       <div className={s.planGo}>
-        <div className={s.where} role="group" aria-label="Paying from">
-          <button type="button" aria-pressed={where === 'pk'} onClick={() => setWhere('pk')}>
-            In Pakistan
-          </button>
-          <button type="button" aria-pressed={where === 'world'} onClick={() => setWhere('world')}>
-            Outside Pakistan
-          </button>
-        </div>
         {live ? (
           <button type="button" className={s.gold} onClick={() => openPlus({ kind: 'buy', plan: pick })}>
             Continue with {p.name}
@@ -69,4 +61,9 @@ export function Plans({ live }: { live: boolean }) {
       </div>
     </div>
   );
+}
+
+/** The line under the plans: the currency this visitor's prices are in (A720). */
+export function PricesIn() {
+  return <>{useWhere() === 'pk' ? 'Prices in Pakistani rupees.' : 'Prices in US dollars.'}</>;
 }

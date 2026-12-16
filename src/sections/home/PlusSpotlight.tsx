@@ -5,6 +5,7 @@ import { useRef } from 'react';
 import { useGSAP } from '@/animation/gsap';
 import { reveal } from '@/animation/reveal';
 import { PlusCard } from '@/components/PlusCard';
+import { useWhere } from '@/app/plus/where';
 import { PlusMark } from '@/components/PlusMark';
 import { plus } from '@/lib/site';
 import s from './PlusSpotlight.module.css';
@@ -15,6 +16,7 @@ import s from './PlusSpotlight.module.css';
  */
 export function PlusSpotlight() {
   const root = useRef<HTMLElement>(null);
+  const from = useWhere() === 'pk' ? 'Rs 249.92' : '$2.08';
   useGSAP(() => reveal(root.current), { scope: root });
   return (
     <section ref={root} className={s.section} aria-labelledby="plus-title" data-ground="dark">
@@ -36,7 +38,7 @@ export function PlusSpotlight() {
             <Link href="/plus/" className={s.gold}>
               Explore {plus.name}
             </Link>
-            <span className={s.note}>Try it for {plus.trialDays} days. From Rs 249.92 a month, billed yearly.</span>
+            <span className={s.note}>Try it for {plus.trialDays} days. From {from} a month, billed yearly.</span>
           </div>
         </div>
         <div className={s.card}>

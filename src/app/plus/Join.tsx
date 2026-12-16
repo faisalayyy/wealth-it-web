@@ -5,7 +5,7 @@ import { useLenis } from '@/animation/SmoothScroll';
 import { plus } from '@/lib/site';
 import { PlusMark } from '@/components/PlusMark';
 import { plansFor, type Plan } from './prices';
-import { getWhere, useWhere } from './where';
+import { useWhere, whereNow } from './where';
 import s from './plus.module.css';
 
 /**
@@ -84,8 +84,8 @@ function words(status: number, path: string, detail: unknown): string {
   return OOPS;
 }
 
-/** Paddle's checkout (A720): its script, loaded once, the first time someone pays from outside
- *  Pakistan. The server gives the public client-side token and price; Paddle carries our checkout's
+/** Paddle's checkout (A720): its script, loaded once, the first time someone pays in US
+ *  dollars. The server gives the public client-side token and price; Paddle carries our checkout's
  *  reference back on the transaction, and the server reads what happened from Paddle itself. */
 type PaddleEvent = { name?: string; data?: { transaction_id?: string } };
 type PaddleJs = {
@@ -236,7 +236,7 @@ export function Join({ api }: { api: string }) {
         setStep('started');
         return;
       }
-      if (next.kind === 'buy' && forSale(h).includes(next.plan) && getWhere() === 'world') {
+      if (next.kind === 'buy' && forSale(h).includes(next.plan) && (await whereNow()) === 'world') {
         await payAbroad(next.plan);
         return;
       }

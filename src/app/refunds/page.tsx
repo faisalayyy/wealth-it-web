@@ -44,7 +44,7 @@ export default function Refunds() {
               you notice.
             </li>
             <li>
-              <strong>How it is paid back:</strong> through Safepay, to the card or account you paid with. How long it takes to show
+              <strong>How it is paid back:</strong> through Safepay or Paddle, whichever took the payment, to the card or account you paid with. How long it takes to show
               depends on your bank.
             </li>
           </ul>

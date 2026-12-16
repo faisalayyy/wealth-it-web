@@ -34,7 +34,7 @@ const nots = [
   'Want more? Turn on “Only you can read your records” and they are locked with a key only you hold, so not even Wealthit can read them. Or keep them on your phone only.',
   'No tracking, no advertising, and no analytics service. The app tells Wealthit only which parts you use, as yes or no, never what you record, and a question for Halo only if you choose to send it.',
   'Nothing about you is sold, rented or shared with anyone for their own use.',
-  'If you buy Wealthit+, you pay on wealthit.app through Safepay. Wealthit never sees your card.',
+  'If you buy Wealthit+, you pay on wealthit.app through Safepay or Paddle. Wealthit never sees your card.',
   'Receipt photos and your profile picture stay on your phone.',
 ];
 
@@ -93,7 +93,7 @@ export default function Privacy() {
             </li>
             <li>
               <strong>If you try or buy Wealthit+</strong>: which plan your account has, until when, whether it renews and whether you have had
-              the trial, so it works on every phone you sign in on. For each payment: the plan, the amount in rupees, Safepay’s reference for
+              the trial, so it works on every phone you sign in on. For each payment: the plan, the amount, Safepay’s or Paddle’s reference for
               it and when it happened, which is how a payment finds your account. Never your card number.
             </li>
             <li>
@@ -205,6 +205,13 @@ export default function Privacy() {
               <strong>Safepay</strong> takes payments for Wealthit+, only on wealthit.app, in rupees. You enter your card or account details on
               Safepay’s own checkout, so Wealthit never sees them, and Safepay tells Wealthit only that a payment went through and for which
               account. Safepay keeps what you enter there under its own privacy policy.
+            </li>
+            <li>
+              <strong>Paddle</strong> takes payments for Wealthit+ in US dollars, only on wealthit.app, as our reseller. It is given your
+              account’s email address for the receipt, and you enter your card details on Paddle’s own checkout, so Wealthit never sees
+              them. Paddle tells Wealthit only that a payment went through and for which account, and keeps what you enter under its own
+              privacy policy. Which of the two you see is decided from the internet address you connect from; nothing about where you are
+              is kept.
             </li>
           </ul>
           <p>

@@ -68,23 +68,23 @@ export default function Terms() {
           <h2>Prices</h2>
           <ul className={p.list}>
             <li>
-              <strong>Monthly:</strong> {plus.prices.month} a month.
+              <strong>Monthly:</strong> {plus.prices.month} or {plus.pricesAbroad.month} a month.
             </li>
             <li>
-              <strong>Yearly:</strong> {plus.prices.year} a year.
+              <strong>Yearly:</strong> {plus.prices.year} or {plus.pricesAbroad.year} a year.
             </li>
             <li>
-              <strong>Lifetime:</strong> {plus.prices.life}, paid once.
+              <strong>Lifetime:</strong> {plus.prices.life} or {plus.pricesAbroad.life}, paid once.
             </li>
           </ul>
           <p>
-            Prices are in Pakistani rupees, and you pay exactly these through Safepay. The amount is shown before you pay.
+            You see one of these, by where you connect from. Prices in rupees are paid through Safepay, and prices in US dollars through Paddle: Paddle.com is our reseller and the Merchant of Record for those orders, and any sales tax is added by Paddle where it applies. The amount is shown before you pay.
           </p>
 
           <h2>Where you can buy it</h2>
           <p>
             Only here, on <Link href="/plus/">wealthit.app/plus</Link>. You enter your Wealthit account’s email address, confirm it with a code
-            sent to that address, and pay on Safepay’s own checkout. The apps don’t sell it. One purchase unlocks {plus.name} for your account on every phone you sign in on.
+            sent to that address, and pay on Safepay’s or Paddle’s own checkout. The apps don’t sell it. One purchase unlocks {plus.name} for your account on every phone you sign in on.
           </p>
 
           <h2 id="trial">The {plus.trialDays}-day trial</h2>

@@ -4,7 +4,8 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'rea
 import { useLenis } from '@/animation/SmoothScroll';
 import { plus } from '@/lib/site';
 import { PlusMark } from '@/components/PlusMark';
-import { PLANS, type Plan } from './prices';
+import { plansFor, type Plan } from './prices';
+import { getWhere, useWhere } from './where';
 import s from './plus.module.css';
 
 /**
@@ -83,6 +84,37 @@ function words(status: number, path: string, detail: unknown): string {
   return OOPS;
 }
 
+/** Paddle's checkout (A720): its script, loaded once, the first time someone pays from outside
+ *  Pakistan. The server gives the public client-side token and price; Paddle carries our checkout's
+ *  reference back on the transaction, and the server reads what happened from Paddle itself. */
+type PaddleEvent = { name?: string; data?: { transaction_id?: string } };
+type PaddleJs = {
+  Environment: { set(env: string): void };
+  Initialize(o: { token: string; eventCallback: (e: PaddleEvent) => void }): void;
+  Checkout: { open(o: object): void; close(): void };
+};
+let paddleReady: Promise<PaddleJs> | null = null;
+function paddleJs(env: string, token: string, onEvent: (e: PaddleEvent) => void): Promise<PaddleJs> {
+  paddleReady ??= new Promise<PaddleJs>((ok, no) => {
+    const tag = document.createElement('script');
+    tag.src = 'https://cdn.paddle.com/paddle/v2/paddle.js';
+    tag.async = true;
+    tag.onload = () => {
+      const P = (window as unknown as { Paddle?: PaddleJs }).Paddle;
+      if (!P) return no(new Error('paddle'));
+      if (env === 'sandbox') P.Environment.set('sandbox');
+      P.Initialize({ token, eventCallback: onEvent });
+      ok(P);
+    };
+    tag.onerror = () => {
+      paddleReady = null;
+      no(new Error('paddle'));
+    };
+    document.head.appendChild(tag);
+  });
+  return paddleReady;
+}
+
 export function Join({ api }: { api: string }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const lenis = useLenis();
@@ -98,6 +130,12 @@ export function Join({ api }: { api: string }) {
   const key = useRef<Saved | null>(null);
   /** Back from Safepay: after the code, the server asks Safepay again. */
   const back = useRef(false);
+  const where = useWhere();
+  const PLANS = plansFor(where);
+  /** Who took (or is taking) the payment, for the words around it. */
+  const [via, setVia] = useState<'Safepay' | 'Paddle'>('Safepay');
+  /** The transaction Paddle's checkout said it made; null while none. */
+  const paddleDone = useRef<string | null>(null);
 
   /** The key, if it is still in time; an expired one is forgotten. */
   const live = () => {
@@ -198,7 +236,12 @@ export function Join({ api }: { api: string }) {
         setStep('started');
         return;
       }
+      if (next.kind === 'buy' && forSale(h).includes(next.plan) && getWhere() === 'world') {
+        await payAbroad(next.plan);
+        return;
+      }
       if (next.kind === 'buy' && forSale(h).includes(next.plan)) {
+        setVia('Safepay');
         setStep('going');
         const { url } = await call<{ url: string }>('/v1/plus/web/checkout', { plan: next.plan });
         if (!/^https:\/\//.test(url)) throw new Refused(0, OOPS);
@@ -209,6 +252,44 @@ export function Join({ api }: { api: string }) {
       if (next.kind === 'trial' && h.trialUsed && !h.active) setError(`This account has already had its ${plus.trialDays} days of ${plus.name}.`);
     });
   }
+
+  /** Paddle's checkout opens over the page; the dialog steps aside, since a modal dialog makes
+   *  everything else unreachable, and comes back with what happened. */
+  async function payAbroad(plan: Plan) {
+    setVia('Paddle');
+    setStep('going');
+    const o = await call<{ env: string; clientToken: string; priceId: string; ref: string; email: string }>('/v1/plus/web/paddle', { plan });
+    let P: PaddleJs;
+    try {
+      P = await paddleJs(o.env, o.clientToken, e => paddleEvent.current(e));
+    } catch {
+      throw new Refused(0, 'Paddle’s checkout can’t be reached just now. Try again in a moment.');
+    }
+    paddleDone.current = null;
+    close();
+    P.Checkout.open({
+      items: [{ priceId: o.priceId, quantity: 1 }],
+      customer: { email: o.email },
+      customData: { wealthit_ref: o.ref },
+      settings: { displayMode: 'overlay', theme: document.documentElement.dataset.theme === 'light' ? 'light' : 'dark', locale: 'en', allowLogout: false },
+    });
+  }
+
+  const onPaddle = (e: PaddleEvent) => {
+    if (e.name === 'checkout.completed') {
+      paddleDone.current = e.data?.transaction_id ?? '';
+      paddleReady?.then(P => P.Checkout.close());
+    }
+    if (e.name !== 'checkout.closed') return;
+    const txn = paddleDone.current;
+    paddleDone.current = null;
+    setIntent({ kind: 'manage' });
+    setStep(txn === null ? 'left' : 'paid');
+    show();
+    if (txn !== null) run(async () => setHeld(await call<Held>('/v1/plus/web/paddle/check', { transactionId: txn || null })));
+  };
+  const paddleEvent = useRef(onPaddle);
+  paddleEvent.current = onPaddle;
 
   const ask = (e?: FormEvent) => {
     e?.preventDefault();
@@ -272,7 +353,7 @@ export function Join({ api }: { api: string }) {
     code: 'Check your email',
     plan: 'Your plan',
     started: `Your ${plus.trialDays} days have started`,
-    going: 'Taking you to Safepay',
+    going: `Taking you to ${via}`,
     paid: 'Thank you',
     left: 'Nothing was charged',
   };
@@ -376,7 +457,7 @@ export function Join({ api }: { api: string }) {
             ))}
           </div>
         )}
-        {held.active && held.renews && held.source === 'safepay' && (
+        {held.active && held.renews && (held.source === 'safepay' || held.source === 'paddle') && (
           <div className={s.mStop}>
             {stopping ? (
               <>
@@ -429,11 +510,11 @@ export function Join({ api }: { api: string }) {
         </button>
       </div>
     );
-  else if (step === 'going') body = <p className={s.mText}>One moment. You’ll pay on Safepay’s own page, then come back here.</p>;
+  else if (step === 'going') body = <p className={s.mText}>{via === 'Paddle' ? 'One moment. Paddle’s checkout opens here.' : 'One moment. You’ll pay on Safepay’s own page, then come back here.'}</p>;
   else if (step === 'paid')
     body = (
       <div className={s.mForm}>
-        <p className={s.mText}>Safepay is confirming your payment, and {plus.name} turns on in Wealthit as soon as it has. Safepay emails you a receipt.</p>
+        <p className={s.mText}>{via} is confirming your payment, and {plus.name} turns on in Wealthit as soon as it has. {via} emails you a receipt.</p>
         <button type="button" className={s.gold} onClick={close}>
           Done
         </button>
@@ -447,7 +528,7 @@ export function Join({ api }: { api: string }) {
   else if (step === 'left')
     body = (
       <div className={s.mForm}>
-        <p className={s.mText}>You left Safepay’s page before paying. Pick a plan again whenever you like.</p>
+        <p className={s.mText}>You left {via}’s checkout before paying. Pick a plan again whenever you like.</p>
         <button type="button" className={s.gold} onClick={close}>
           Back to the plans
         </button>

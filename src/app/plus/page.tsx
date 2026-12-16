@@ -52,7 +52,7 @@ const QUESTIONS: QA[] = [
   },
   {
     q: 'Where do I pay?',
-    a: `Here on wealthit.app, through Safepay, in rupees. One payment unlocks ${plus.name} on every phone you sign in on.`,
+    a: `Here on wealthit.app: in Pakistan through Safepay, in rupees, and everywhere else through Paddle, in US dollars. One payment unlocks ${plus.name} on every phone you sign in on.`,
   },
   {
     q: 'Can I cancel any time?',

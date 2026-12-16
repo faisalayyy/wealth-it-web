@@ -3,7 +3,8 @@
 import { useState } from 'react';
 import { plus } from '@/lib/site';
 import { openPlus } from './Join';
-import { PLANS, type Plan } from './prices';
+import { paidIn, plansFor, type Plan } from './prices';
+import { setWhere, useWhere } from './where';
 import s from './plus.module.css';
 
 const ORDER: Plan[] = ['year', 'month', 'life'];
@@ -11,6 +12,8 @@ const ORDER: Plan[] = ['year', 'month', 'life'];
 /** Picking a plan: three cards as one radio group, Yearly first; the gold button opens the dialog. */
 export function Plans({ live }: { live: boolean }) {
   const [pick, setPick] = useState<Plan>('year');
+  const where = useWhere();
+  const PLANS = plansFor(where);
   const p = PLANS[pick];
   return (
     <div className={s.plans}>
@@ -38,6 +41,14 @@ export function Plans({ live }: { live: boolean }) {
         })}
       </div>
       <div className={s.planGo}>
+        <div className={s.where} role="group" aria-label="Paying from">
+          <button type="button" aria-pressed={where === 'pk'} onClick={() => setWhere('pk')}>
+            In Pakistan
+          </button>
+          <button type="button" aria-pressed={where === 'world'} onClick={() => setWhere('world')}>
+            Outside Pakistan
+          </button>
+        </div>
         {live ? (
           <button type="button" className={s.gold} onClick={() => openPlus({ kind: 'buy', plan: pick })}>
             Continue with {p.name}
@@ -48,7 +59,7 @@ export function Plans({ live }: { live: boolean }) {
           </span>
         )}
         <p className={s.planNote}>
-          {p.line[0].toUpperCase() + p.line.slice(1)}. Paid through Safepay, in rupees.
+          {p.line[0].toUpperCase() + p.line.slice(1)}. {paidIn(where)}
         </p>
         {live && (
           <button type="button" className={s.textLink} onClick={() => openPlus({ kind: 'trial' })}>

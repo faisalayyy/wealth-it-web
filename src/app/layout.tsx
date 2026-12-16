@@ -56,14 +56,17 @@ export const viewport: Viewport = { themeColor: '#0b0b0c', colorScheme: 'dark li
  * Dark is the default theme; a visitor who chose light (the switch in the header) gets it before the
  * first paint, so the page never flashes from one to the other.
  */
+/** Paddle's checkout (A720), only once the page can reach Wealthit's server at all. */
+const PADDLE = plus.api ? ' https://cdn.paddle.com' : '';
 const CSP = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline'",
-  "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob:",
+  `script-src 'self' 'unsafe-inline'${PADDLE}`,
+  `style-src 'self' 'unsafe-inline'${PADDLE}`,
+  `img-src 'self' data: blob:${PADDLE}`,
   "font-src 'self' data:",
   "media-src 'self'",
-  `connect-src 'self'${plus.api ? ` ${plus.api}` : ''}`,
+  `connect-src 'self'${plus.api ? ` ${plus.api} https://*.paddle.com` : ''}`,
+  ...(plus.api ? ['frame-src https://buy.paddle.com https://sandbox-buy.paddle.com'] : []),
   "worker-src 'self' blob:",
   "object-src 'none'",
   "base-uri 'self'",

@@ -34,7 +34,7 @@ export const webApp: string | null = null;
  * Wealthit+, the paid plan (the app's A631, A632, A636, A643). Bought, started (the trial) and
  * cancelled only on wealthit.app, through Safepay, in Pakistani rupees: the apps never sell it and
  * never mention the website or prices (A643, 18 November 2026). With the web app offline, /plus finds
- * the account by its email and a one-time code (the server's A644). No dollar prices anywhere (A636).
+ * the account by its email and a one-time code (the server's A644). Rupees in Pakistan (A636); outside Pakistan, US dollars through Paddle (A720).
  *
  * `api` is Wealthit's server, which /plus talks to. It stays null until Faisal switches Wealthit+ on
  * (WEALTHIT_PLUS on the server, https://wealthit.app in its WEALTHIT_WEB_ORIGINS, Safepay out of test
@@ -45,6 +45,8 @@ export const webApp: string | null = null;
 export const plus = {
   name: 'Wealthit+',
   prices: { month: 'Rs 299', year: 'Rs 2,999', life: 'Rs 4,999' },
+  /** outside Pakistan, through Paddle (A720) */
+  pricesAbroad: { month: '$2.99', year: '$24.99', life: '$49.99' },
   trialDays: 14,
   wallets: 5,
   historyMonths: 6,

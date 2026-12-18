@@ -34,7 +34,7 @@ type Held = {
   renews: boolean;
   trialUsed: boolean;
 };
-type Step = 'email' | 'code' | 'plan' | 'started' | 'going' | 'paid' | 'left';
+type Step = 'email' | 'code' | 'plan' | 'started' | 'going' | 'pay' | 'paid' | 'left';
 
 const EVENT = 'wealthit:plus';
 /** Opens the dialog for a trial, a plan or the account's plan. */
@@ -87,7 +87,7 @@ function words(status: number, path: string, detail: unknown): string {
 /** Paddle's checkout (A720): its script, loaded once, the first time someone pays in US
  *  dollars. The server gives the public client-side token and price; Paddle carries our checkout's
  *  reference back on the transaction, and the server reads what happened from Paddle itself. */
-type PaddleEvent = { name?: string; data?: { transaction_id?: string } };
+type PaddleEvent = { name?: string; data?: { transaction_id?: string; currency_code?: string; totals?: { subtotal?: number; tax?: number; total?: number } } };
 type PaddleJs = {
   Environment: { set(env: string): void };
   Initialize(o: { token: string; eventCallback: (e: PaddleEvent) => void }): void;
@@ -136,6 +136,11 @@ export function Join({ api }: { api: string }) {
   const [via, setVia] = useState<'Safepay' | 'Paddle'>('Safepay');
   /** The transaction Paddle's checkout said it made; null while none. */
   const paddleDone = useRef<string | null>(null);
+  /** paying from outside Pakistan, in this dialog (A720): the plan, what Paddle says it will charge, and
+   *  the form waiting for its place to be drawn */
+  const [payPlan, setPayPlan] = useState<Plan>('month');
+  const [totals, setTotals] = useState<{ subtotal?: number; tax?: number; total?: number; currency: string } | null>(null);
+  const pendingOpen = useRef<(() => void) | null>(null);
 
   /** The key, if it is still in time; an expired one is forgotten. */
   const live = () => {
@@ -266,28 +271,42 @@ export function Join({ api }: { api: string }) {
       throw new Refused(0, 'Paddle’s checkout can’t be reached just now. Try again in a moment.');
     }
     paddleDone.current = null;
-    close();
-    P.Checkout.open({
+    setTotals(null);
+    setPayPlan(plan);
+    // Paddle's form opens inside this dialog, under our own summary, once its place is drawn
+    pendingOpen.current = () => P.Checkout.open({
       items: [{ priceId: o.priceId, quantity: 1 }],
       customer: { email: o.email },
       customData: { wealthit_ref: o.ref },
-      settings: { displayMode: 'overlay', theme: document.documentElement.dataset.theme === 'light' ? 'light' : 'dark', locale: 'en', allowLogout: false },
+      settings: {
+        displayMode: 'inline', frameTarget: 'paddle-frame', frameInitialHeight: 420,
+        frameStyle: 'width: 100%; min-width: 280px; background-color: transparent; border: none;',
+        variant: 'one-page', theme: document.documentElement.dataset.theme === 'light' ? 'light' : 'dark',
+        locale: 'en', allowLogout: false, showAddDiscounts: false,
+      },
     });
+    setStep('pay');
   }
 
   const onPaddle = (e: PaddleEvent) => {
-    if (e.name === 'checkout.completed') {
-      paddleDone.current = e.data?.transaction_id ?? '';
-      paddleReady?.then(P => P.Checkout.close());
+    // what Paddle will charge, tax included, for our own summary above its form
+    if ((e.name === 'checkout.loaded' || e.name === 'checkout.updated') && e.data?.totals) {
+      setTotals({ ...e.data.totals, currency: e.data.currency_code ?? 'USD' });
     }
-    if (e.name !== 'checkout.closed') return;
-    const txn = paddleDone.current;
-    paddleDone.current = null;
+    if (e.name !== 'checkout.completed') return;
+    const txn = e.data?.transaction_id ?? '';
+    paddleReady?.then(P => P.Checkout.close());
     setIntent({ kind: 'manage' });
-    setStep(txn === null ? 'left' : 'paid');
-    show();
-    if (txn !== null) run(async () => setHeld(await call<Held>('/v1/plus/web/paddle/check', { transactionId: txn || null })));
+    setStep('paid');
+    run(async () => setHeld(await call<Held>('/v1/plus/web/paddle/check', { transactionId: txn || null })));
   };
+  /* the form goes into its place in this dialog only once that place is on the page */
+  useEffect(() => {
+    if (step !== 'pay' || !pendingOpen.current) return;
+    const open = pendingOpen.current;
+    pendingOpen.current = null;
+    open();
+  }, [step]);
   const paddleEvent = useRef(onPaddle);
   paddleEvent.current = onPaddle;
 
@@ -353,7 +372,8 @@ export function Join({ api }: { api: string }) {
     code: 'Check your email',
     plan: 'Your plan',
     started: `Your ${plus.trialDays} days have started`,
-    going: `Taking you to ${via}`,
+    going: via === 'Paddle' ? 'One moment' : `Taking you to ${via}`,
+    pay: `${plus.name} ${PLANS[payPlan].name}`,
     paid: 'Thank you',
     left: 'Nothing was charged',
   };
@@ -511,7 +531,26 @@ export function Join({ api }: { api: string }) {
       </div>
     );
   else if (step === 'going') body = <p className={s.mText}>{via === 'Paddle' ? 'One moment. Paddle’s checkout opens here.' : 'One moment. You’ll pay on Safepay’s own page, then come back here.'}</p>;
-  else if (step === 'paid')
+  else if (step === 'pay') {
+    const fmt = (v?: number) => (v === undefined || !totals ? '' : new Intl.NumberFormat('en', { style: 'currency', currency: totals.currency }).format(v));
+    body = (
+      <div className={s.mForm}>
+        {/* our own summary: the plan, and what Paddle will charge, tax included */}
+        <div className={s.paySum}>
+          <div className={s.payRow}>
+            <span>{PLANS[payPlan].name}</span>
+            <strong>{totals ? fmt(totals.total) : PLANS[payPlan].price}</strong>
+          </div>
+          <p className={s.payNote}>
+            {PLANS[payPlan].line[0].toUpperCase() + PLANS[payPlan].line.slice(1)}.{totals && totals.tax ? ` Includes ${fmt(totals.tax)} tax.` : ''}
+          </p>
+        </div>
+        {/* Paddle's own form, styled to match, inside this dialog */}
+        <div className={`paddle-frame ${s.payFrame}`} />
+        <p className={s.payNote}>Paid through Paddle, our reseller, in US dollars. Your card details go to Paddle, never to Wealthit.</p>
+      </div>
+    );
+  } else if (step === 'paid')
     body = (
       <div className={s.mForm}>
         <p className={s.mText}>{via} is confirming your payment, and {plus.name} turns on in Wealthit as soon as it has. {via} emails you a receipt.</p>
@@ -544,6 +583,8 @@ export function Join({ api }: { api: string }) {
       onClose={() => {
         lenis?.start();
         setError('');
+        // closed while paying: Paddle's form goes with it, and nothing is charged
+        if (step === 'pay') paddleReady?.then(P => P.Checkout.close()).catch(() => {});
       }}
       onClick={e => {
         if (e.target === dialog.current) close();

@@ -27,7 +27,7 @@ export const metadata: Metadata = pageMeta({
 });
 
 // the day records only you can read ship (the app's A430)
-const updated = '17 November 2026';
+const updated = '29 December 2026';
 
 const nots = [
   'Your records are kept on your phone and in your account, encrypted on the way and on the server, and used only to give you Wealthit.',
@@ -88,7 +88,7 @@ export default function Privacy() {
               Nothing else leaves your phone for Halo.
             </li>
             <li>
-              <strong>If you sign in with Google or Apple</strong>, they tell Wealthit your email address and an id for that account. Wealthit
+              <strong>If you sign in with Google or Apple</strong>, they tell Wealthit your name, your email address and an id for that account. Wealthit
               never sees your Google or Apple password. If you choose Apple’s “Hide My Email”, Wealthit only ever sees the address Apple gives it.
             </li>
             <li>
